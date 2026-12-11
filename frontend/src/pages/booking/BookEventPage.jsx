@@ -418,6 +418,9 @@ export default function BookEventPage() {
                     </div>
                   </div>
 
+                  <p className="sm:hidden text-[11px] text-slate-400">
+                    Swipe horizontally to view all seats
+                  </p>
                   <div className="overflow-x-auto pb-2">
                     <div className="space-y-2.5 min-w-[460px]">
                       {Object.entries(seatsByRow).map(([rowLetter, rowSeats]) => (

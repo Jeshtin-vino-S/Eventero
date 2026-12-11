@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { eventService } from '../../services/eventService';
 import EventCard from '../../components/common/EventCard';
 import { EventCardSkeleton } from '../../components/common/LoadingSkeleton';
@@ -14,6 +14,7 @@ export default function EventsPage() {
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('all');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
@@ -141,10 +142,21 @@ export default function EventsPage() {
       </section>
 
       {/* Main Content: Left Filter Sidebar + Right Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+        <div className="lg:hidden mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+            className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-2 shadow-sm"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-violet-600" />
+            {mobileFiltersOpen ? 'Hide Filters' : 'Filter Events'}
+          </button>
+        </div>
+
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Left Filter Sidebar */}
-          <aside className="lg:w-64 shrink-0">
+          <aside className={`lg:w-64 shrink-0 ${mobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
             <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm sticky top-24 space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">Filter Events</h2>

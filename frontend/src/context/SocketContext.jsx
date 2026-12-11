@@ -7,7 +7,7 @@ import { phase5Service } from '../services/phase5Service';
 const SocketContext = createContext(null);
 
 export const SocketProvider = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const toast = useToast();
   const [socket, setSocket] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -33,12 +33,16 @@ export const SocketProvider = ({ children }) => {
   }, [fetchNotifications]);
 
   useEffect(() => {
+    if (authLoading) return;
+
     const apiUrl = import.meta.env.VITE_API_URL;
+    if (!apiUrl) {
+      throw new Error('VITE_API_URL is not defined in environment variables');
+    }
     const socketUrl = apiUrl.replace(/\/api\/?$/, '');
     const token = localStorage.getItem('eventora_token');
 
     let activeSocket = null;
-    // Small delay prevents React StrictMode's immediate dev unmount from aborting an in-flight handshake
     const timer = setTimeout(() => {
       activeSocket = io(socketUrl, {
         auth: { token: token || '' },
@@ -61,7 +65,7 @@ export const SocketProvider = ({ children }) => {
         activeSocket.disconnect();
       }
     };
-  }, [isAuthenticated, toast]);
+  }, [authLoading, isAuthenticated, toast]);
 
   const markAsRead = async (id) => {
     await phase5Service.markNotificationRead(id);

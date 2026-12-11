@@ -5,7 +5,7 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  let statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || err.http_code || 500;
   let message = err.message || 'Internal Server Error';
 
   // Mongoose bad ObjectId

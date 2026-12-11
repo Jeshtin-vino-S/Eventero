@@ -20,10 +20,19 @@ const waitlistRoutes = require('./routes/waitlistRoutes');
 
 const app = express();
 
-// Security headers (allow cross-origin images for local /uploads fallback)
+// Security headers (allow HTTPS images, Cloudinary, Razorpay Checkout, and WebSockets)
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+        'script-src': ["'self'", "'unsafe-inline'", 'https://checkout.razorpay.com'],
+        'frame-src': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
+        'connect-src': ["'self'", 'https:', 'wss:', 'ws:'],
+      },
+    },
   })
 );
 

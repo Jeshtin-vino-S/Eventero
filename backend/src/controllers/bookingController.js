@@ -219,13 +219,23 @@ const createBookingOrder = async (req, res, next) => {
     let orderId = `mock_order_${bookingRef}_${Date.now()}`;
 
     if (isRazorpayConfigured() && totalAmount > 0) {
-      const rzOrder = await razorpayInstance.orders.create({
-        amount: Math.round(totalAmount * 100), // integer paise
-        currency: 'INR',
-        receipt: bookingRef,
-      });
-      paymentProvider = 'RAZORPAY';
-      orderId = rzOrder.id;
+      try {
+        const rzOrder = await razorpayInstance.orders.create({
+          amount: Math.round(totalAmount * 100), // integer paise
+          currency: 'INR',
+          receipt: bookingRef,
+        });
+        paymentProvider = 'RAZORPAY';
+        orderId = rzOrder.id;
+      } catch (rzErr) {
+        console.error('Razorpay orders.create failed:', {
+          statusCode: rzErr.statusCode,
+          error: rzErr.error,
+          message: rzErr.message,
+          keyPrefix: process.env.RAZORPAY_KEY_ID?.slice(0, 12),
+        });
+        throw rzErr;
+      }
     }
 
     const [payment] = await Payment.create(

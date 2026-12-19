@@ -10,7 +10,7 @@ const User = require('../models/User');
 const getPublicStats = async (req, res, next) => {
   try {
     const [publishedEvents, totalUsers, totalCategories] = await Promise.all([
-      Event.countDocuments({ status: 'PUBLISHED' }),
+      Event.countDocuments({ status: 'PUBLISHED', endDate: { $gte: new Date() } }),
       User.countDocuments({ role: 'USER', isActive: true }),
       EventCategory.countDocuments({ isActive: true }),
     ]);
@@ -47,7 +47,7 @@ const getPublishedEvents = async (req, res, next) => {
       limit = 12,
     } = req.query;
 
-    const filter = { status: 'PUBLISHED' };
+    const filter = { status: 'PUBLISHED', endDate: { $gte: new Date() } };
 
     if (search && search.trim()) {
       const regex = new RegExp(search.trim(), 'i');
@@ -154,7 +154,7 @@ const getEventById = async (req, res, next) => {
     const { id } = req.params;
     const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { slug: id.toLowerCase() };
 
-    const event = await Event.findOne({ ...query, status: 'PUBLISHED' })
+    const event = await Event.findOne({ ...query, status: 'PUBLISHED', endDate: { $gte: new Date() } })
       .populate('category', 'name slug icon')
       .populate('organizer', 'name organizationName email');
 

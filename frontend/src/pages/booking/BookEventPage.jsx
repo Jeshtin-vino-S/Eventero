@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -16,6 +16,7 @@ import { phase5Service } from '../../services/phase5Service';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useToast } from '../../context/ToastContext';
+import SeatMap from '../../components/booking/SeatMap';
 
 const loadRazorpayScript = () =>
   new Promise((resolve) => {
@@ -29,6 +30,7 @@ const loadRazorpayScript = () =>
 
 export default function BookEventPage() {
   const { id } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
   const { socket } = useSocket();
   const toast = useToast();
@@ -40,8 +42,8 @@ export default function BookEventPage() {
   const [ticketTypes, setTicketTypes] = useState([]);
   const [seats, setSeats] = useState([]);
 
-  // Selection state
-  const [selectedSeatIds, setSelectedSeatIds] = useState([]);
+  // Selection state (supports preselected seats from EventDetailsPage)
+  const [selectedSeatIds, setSelectedSeatIds] = useState(location.state?.preselectedSeatIds || []);
   const [quantities, setQuantities] = useState({});
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -254,13 +256,6 @@ export default function BookEventPage() {
     return <div className="max-w-6xl mx-auto px-4 py-12 h-96 bg-white rounded-3xl animate-pulse" />;
   }
 
-  // Group seats by row
-  const seatsByRow = seats.reduce((acc, s) => {
-    acc[s.row] = acc[s.row] || [];
-    acc[s.row].push(s);
-    return acc;
-  }, {});
-
   return (
     <div className="bg-canvas min-h-screen py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -404,71 +399,78 @@ export default function BookEventPage() {
               </button>
             </div>
 
-            {/* Right Interactive Seat Map (or GA Info) */}
+            {/* Right Interactive Seat Map (or GA Zone Map) */}
             <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
               {event.seatingType === 'RESERVED_SEATING' ? (
+                <SeatMap seats={seats} selectedSeatIds={selectedSeatIds} onToggleSeat={toggleSeat} />
+              ) : (
                 <div className="space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-lg font-bold text-slate-900">Select Your Seats</h3>
-                    <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
-                      <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-emerald-400" /> Available</span>
-                      <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-violet-600" /> Selected</span>
-                      <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-amber-400" /> Reserved</span>
-                      <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-slate-300" /> Booked</span>
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-900">Select Your Zone</h3>
+                      <p className="text-xs text-slate-500">
+                        Click a zone below or use the +/- buttons on the left to add passes
+                      </p>
                     </div>
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">
+                      General Admission
+                    </span>
                   </div>
 
-                  <p className="sm:hidden text-[11px] text-slate-400">
-                    Swipe horizontally to view all seats
-                  </p>
-                  <div className="overflow-x-auto pb-2">
-                    <div className="space-y-2.5 min-w-[460px]">
-                      {Object.entries(seatsByRow).map(([rowLetter, rowSeats]) => (
-                        <div key={rowLetter} className="flex items-center gap-3">
-                          <span className="w-6 text-xs font-bold text-slate-400">{rowLetter}</span>
-                          <div className="flex-1 grid grid-cols-10 gap-2">
-                            {rowSeats.map((seat) => {
-                              const isSelected = selectedSeatIds.includes(seat._id);
-                              const colorClass = isSelected
-                                ? 'bg-violet-600 text-white border-violet-600 shadow-md shadow-violet-600/30'
-                                : seat.status === 'AVAILABLE'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                                : seat.status === 'RESERVED'
-                                ? 'bg-amber-100 text-amber-700 border-amber-300 cursor-not-allowed'
-                                : 'bg-slate-200 text-slate-400 border-slate-200 cursor-not-allowed';
-
-                              return (
-                                <button
-                                  key={seat._id}
-                                  type="button"
-                                  disabled={seat.status !== 'AVAILABLE'}
-                                  onClick={() => toggleSeat(seat)}
-                                  title={`${seat.label} (${seat.tierName} - ₹${seat.price})`}
-                                  className={`h-9 rounded-lg border text-[11px] font-bold transition ${colorClass}`}
-                                >
-                                  {seat.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                  {/* Curved Stage */}
+                  <div className="pt-1 pb-2 flex flex-col items-center">
+                    <div className="w-4/5 max-w-md h-3 rounded-t-full bg-gradient-to-r from-violet-500 via-indigo-500 to-cyan-400 shadow-[0_8px_24px_rgba(109,40,217,0.35)]" />
+                    <span className="mt-2 text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase">
+                      All Eyes This Way • Main Stage
+                    </span>
                   </div>
 
-                  <div className="pt-4">
-                    <div className="w-full py-2.5 rounded-xl bg-navy-900 text-white text-center text-xs font-bold tracking-widest uppercase">
-                      STAGE
-                    </div>
+                  {/* Interactive Zone Blocks */}
+                  <div className="space-y-3 max-w-xl mx-auto">
+                    {[...ticketTypes]
+                      .sort((a, b) => b.price - a.price)
+                      .map((tt) => {
+                        const qty = quantities[tt._id] || 0;
+                        const soldOut = tt.availableQuantity === 0;
+                        return (
+                          <button
+                            key={tt._id}
+                            type="button"
+                            disabled={soldOut}
+                            onClick={() => adjustQuantity(tt._id, 1, tt.availableQuantity)}
+                            className={`w-full p-4 rounded-2xl border-2 text-left transition flex items-center justify-between gap-4 ${
+                              qty > 0
+                                ? 'border-violet-600 bg-violet-50/70 shadow-md shadow-violet-600/10'
+                                : soldOut
+                                ? 'border-slate-200 bg-slate-100 opacity-50 cursor-not-allowed'
+                                : 'border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 hover:border-emerald-500'
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-extrabold text-sm text-slate-900">{tt.name} Zone</span>
+                                {qty > 0 && (
+                                  <span className="px-2 py-0.5 rounded-full bg-violet-600 text-white text-[11px] font-bold">
+                                    {qty} selected
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                {tt.description || 'Standing / Open Seating Zone'} • {tt.availableQuantity} left
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <p className="text-base font-extrabold text-violet-700">
+                                ₹{tt.price.toLocaleString('en-IN')}
+                              </p>
+                              <p className="text-[11px] font-semibold text-emerald-700">
+                                {soldOut ? 'Sold Out' : '+ Tap to add'}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
                   </div>
-                </div>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center py-12">
-                  <ShieldCheck className="w-12 h-12 text-violet-600 mb-3" />
-                  <h3 className="text-lg font-bold text-slate-900">General Admission Event</h3>
-                  <p className="text-sm text-slate-500 max-w-md mt-1">
-                    Use the ticket quantity selectors on the left to choose your VIP, Gold, Silver, or General passes.
-                  </p>
                 </div>
               )}
             </div>

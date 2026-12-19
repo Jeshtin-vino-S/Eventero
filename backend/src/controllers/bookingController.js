@@ -220,7 +220,7 @@ const createBookingOrder = async (req, res, next) => {
 
     if (isRazorpayConfigured() && totalAmount > 0) {
       const rzOrder = await razorpayInstance.orders.create({
-        amount: totalAmount * 100, // paise
+        amount: Math.round(totalAmount * 100), // integer paise
         currency: 'INR',
         receipt: bookingRef,
       });
